@@ -261,21 +261,7 @@ function ControleOperacionalPage() {
     setSavingRestriction(true);
     try {
       if (store === "TODAS" && role === "TODOS") {
-        const storesList = [
-          "Jabaquara",
-          "Spoleto",
-          "Campo Belo",
-          "V. Clementino",
-          "V. GOPOUVA",
-          "P. MANDAQUI",
-          "Aclimação",
-          "Pinheiros",
-          "GRU",
-          "J. Camburi",
-          "P. Canto",
-          "Serra",
-          "Boali",
-        ];
+        const storesList = ["Praia da Costa", "Itaparica"];
         const rolesList = ["Operador", "Entregador"];
 
         for (const s of storesList) {
@@ -284,24 +270,11 @@ function ControleOperacionalPage() {
           }
         }
       } else if (store === "TODAS") {
-        const storesList = [
-          "Jabaquara",
-          "Spoleto",
-          "Campo Belo",
-          "V. Clementino",
-          "V. GOPOUVA",
-          "P. MANDAQUI",
-          "Aclimação",
-          "Pinheiros",
-          "GRU",
-          "J. Camburi",
-          "P. Canto",
-          "Serra",
-          "Boali",
-        ];
+        const storesList = ["Praia da Costa", "Itaparica"];
         for (const s of storesList) {
           await applyRestriction(s, role, isDisableAction);
         }
+
       } else if (role === "TODOS") {
         const rolesList = ["Operador", "Entregador"];
         for (const r of rolesList) {

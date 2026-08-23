@@ -11,7 +11,7 @@ export interface UnitInfo {
   cnpj: string;
   endereco: string;
   cep: string;
-  state: "SP" | "ES";
+  state: "ES";
 }
 
 export const UNIT_DISPLAY_NAMES: Record<Unit, string> = {
@@ -40,6 +40,6 @@ export const UNIT_DETAILS: Record<Unit, UnitInfo> = {
   },
 };
 
-export const getUnitsByState = (state: "SP" | "ES") => {
+export const getUnitsByState = (state: "ES" = "ES") => {
   return UNITS.filter((u) => UNIT_DETAILS[u].state === state);
 };

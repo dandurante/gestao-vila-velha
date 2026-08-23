@@ -108,33 +108,15 @@ export function IndicadoresImportButton({ onImported }: Props) {
           let normalizedStore = rawStoreName;
           const lowerStore = rawStoreName.toLowerCase();
 
-          if (lowerStore.includes("jabaquara")) {
-            normalizedStore = "Jabaquara";
-          } else if (lowerStore.includes("spoleto")) {
-            normalizedStore = "Spoleto";
-          } else if (lowerStore.includes("campo belo")) {
-            normalizedStore = "Campo Belo";
-          } else if (lowerStore.includes("clementino") || lowerStore === "vila clementino") {
-            normalizedStore = "V. Clementino";
-          } else if (lowerStore.includes("gopouva") || lowerStore === "vila gopouva") {
-            normalizedStore = "V. GOPOUVA";
-          } else if (lowerStore.includes("mandaqui") || lowerStore === "parque mandaqui") {
-            normalizedStore = "P. MANDAQUI";
-          } else if (lowerStore.includes("aclimacao") || lowerStore.includes("aclimação")) {
-            normalizedStore = "Aclimação";
-          } else if (lowerStore.includes("pinheiros")) {
-            normalizedStore = "Pinheiros";
-          } else if (lowerStore.includes("gru") || lowerStore.includes("aeroporto")) {
-            normalizedStore = "GRU";
-          } else if (lowerStore.includes("camburi") || lowerStore === "jardim camburi") {
-            normalizedStore = "J. Camburi";
-          } else if (lowerStore.includes("canto") || lowerStore === "praia do canto") {
-            normalizedStore = "P. Canto";
-          } else if (lowerStore.includes("serra")) {
-            normalizedStore = "Serra";
-          } else if (lowerStore.includes("boali")) {
-            normalizedStore = "Boali";
+          if (lowerStore.includes("praia da costa") || lowerStore.includes("costa")) {
+            normalizedStore = "Praia da Costa";
+          } else if (lowerStore.includes("itaparica")) {
+            normalizedStore = "Itaparica";
+          } else {
+            normalizedStore = rawStoreName;
           }
+
+
 
           const isoDateStr = toIsoDate(rawDate);
           

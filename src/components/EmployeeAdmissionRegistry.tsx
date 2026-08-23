@@ -26,33 +26,12 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 
 // ─── Lojas e Estados ────────────────────────────────────────────────────────
-const LOJAS: { nome: string; estado: "ES" | "SP" | "RJ" }[] = [
-  { nome: "Boali (ES)", estado: "ES" },
-  { nome: "Domino's Aclimação (SP)", estado: "SP" },
-  { nome: "Domino's Campo Belo (SP)", estado: "SP" },
-  { nome: "Domino's Guarulhos (SP)", estado: "SP" },
-  { nome: "Domino's Jabaquara (SP)", estado: "SP" },
-  { nome: "Domino's J. Camburi (ES)", estado: "ES" },
-  { nome: "Domino's P. Mandaqui (SP)", estado: "SP" },
-  { nome: "Domino's Pinheiros (SP)", estado: "SP" },
-  { nome: "Domino's Praia do Canto (ES)", estado: "ES" },
-  { nome: "Domino's V. Clementino (SP)", estado: "SP" },
-  { nome: "Domino's V. Gopouva (SP)", estado: "SP" },
-  { nome: "Domino's Serra (ES)", estado: "ES" },
-  { nome: "Fair Trade (RJ)", estado: "RJ" },
-  { nome: "Spoleto", estado: "SP" },
+const LOJAS: { nome: string; estado: "ES" }[] = [
+  { nome: "Domino's Praia da Costa (ES)", estado: "ES" },
+  { nome: "Domino's Itaparica (ES)", estado: "ES" },
 ];
 
-const FUNCOES_POR_ESTADO: Record<"SP" | "ES" | "RJ", string[]> = {
-  SP: [
-    "Operador I",
-    "Operador II",
-    "Operador Instrutor",
-    "Gerente Trainee I",
-    "Gerente Trainee II",
-    "Gerente Pleno I",
-    "Gerente Pleno II",
-  ],
+const FUNCOES_POR_ESTADO: Record<"ES", string[]> = {
   ES: [
     "Atendente I",
     "Atendente II",
@@ -63,11 +42,10 @@ const FUNCOES_POR_ESTADO: Record<"SP" | "ES" | "RJ", string[]> = {
     "Supervisor Junior",
     "Supervisor",
     "Auxiliar de Serviços Gerais",
-    "Motoboy Horista",
     "Treinador",
   ],
-  RJ: ["Atendente", "Supervisora"],
 };
+
 
 // ─── Componente ─────────────────────────────────────────────────────────────
 export function EmployeeAdmissionRegistry() {
