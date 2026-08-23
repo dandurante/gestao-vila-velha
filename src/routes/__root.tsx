@@ -160,38 +160,55 @@ function RootComponent() {
   };
 
   useEffect(() => {
-    // Busca a sessão inicial uma única vez
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setSession(session);
-      try {
-        if (session?.user) {
-          await loadPasswordSetupStatus(session.user.id);
+    let mounted = true;
+
+    // Safety timeout: se por algum motivo a chamada travar, libera a tela após 500ms
+    const timer = setTimeout(() => {
+      if (mounted) setLoading(false);
+    }, 500);
+
+    // Busca a sessão inicial
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session } }) => {
+        if (!mounted) return;
+        setSession(session);
+        try {
+          if (session?.user) {
+            await loadPasswordSetupStatus(session.user.id);
+          }
+        } catch {
+          setPasswordSetupRequired(false);
+        } finally {
+          if (mounted) setLoading(false);
         }
-      } catch {
-        setPasswordSetupRequired(false);
-      } finally {
-        setLoading(false);
-      }
-    });
+      })
+      .catch(() => {
+        if (mounted) setLoading(false);
+      });
 
     // Escuta mudanças na autenticação (login/logout)
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (!mounted) return;
       setSession(newSession);
+      setLoading(false);
       if (!newSession) {
         setPasswordSetupRequired(false);
-        setLoading(false);
         return;
       }
 
-      // Evita disparar loading e desmontar componentes durante trocas de aba (TOKEN_REFRESHED)
       if (event === "SIGNED_IN") {
         loadPasswordSetupStatus(newSession.user.id).catch(() => setPasswordSetupRequired(false));
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      clearTimeout(timer);
+      subscription.unsubscribe();
+    };
   }, []);
 
   if (pathname === "/reset-password") {
@@ -211,9 +228,8 @@ function RootComponent() {
     );
   }
 
-  const isPublicRoute =
-    typeof window !== "undefined" &&
-    (window.location.pathname === "/vagas" || window.location.pathname === "/checkin");
+  const isPublicRoute = pathname === "/vagas" || pathname === "/checkin";
+
 
   // Se não estiver logado e não for rota pública, mostra a tela de Login
   if (!session && !isPublicRoute) {
