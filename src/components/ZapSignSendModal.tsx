@@ -165,7 +165,8 @@ export function ZapSignSendModal({
         <DialogHeader>
           <DialogTitle>Enviar para Assinatura Digital</DialogTitle>
           <DialogDescription>
-            O prestador de serviço receberá um e-mail da ZapSign para assinar o recibo.
+            O prestador de serviço receberá um e-mail da ZapSign para assinar o{" "}
+            {docType === "contract" ? "contrato" : "recibo"}.
           </DialogDescription>
         </DialogHeader>
 
@@ -226,7 +227,8 @@ export function ZapSignSendModal({
                     <p className="text-sm text-muted-foreground">
                       {isSigned ? (
                         <>
-                          O recibo foi assinado por <b>{signerName}</b>.
+                          O {docType === "contract" ? "contrato" : "recibo"} foi assinado por{" "}
+                          <b>{signerName}</b>.
                         </>
                       ) : (
                         <>
@@ -262,7 +264,7 @@ export function ZapSignSendModal({
                     {isSigned && result.signed_file ? (
                       <Button className="w-full" onClick={handlePrintSigned}>
                         <Printer className="mr-2 h-4 w-4" />
-                        Abrir / Imprimir Recibo Assinado
+                        Abrir / Imprimir {docType === "contract" ? "Contrato" : "Recibo"} Assinado
                       </Button>
                     ) : (
                       <Button

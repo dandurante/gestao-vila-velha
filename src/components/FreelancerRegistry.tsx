@@ -133,14 +133,17 @@ export function FreelancerRegistry() {
   const [savingLocation, setSavingLocation] = useState(false);
   const [capturingGps, setCapturingGps] = useState(false);
 
-  // Estados para "Gerar Contrato" (operadores)
+  // Estados para "Gerar Contrato"
   const [contractDialogOpen, setContractDialogOpen] = useState(false);
+  const [contractRoleFilter, setContractRoleFilter] = useState<"all" | "Operador" | "Entregador">(
+    "all",
+  );
   const [contractOperatorId, setContractOperatorId] = useState<string>("");
   const [contractUnit, setContractUnit] = useState<UnitKey | "">("");
   const [contractDailyRate, setContractDailyRate] = useState<number>(0);
   const [generatingContract, setGeneratingContract] = useState(false);
 
-  // ZapSign send modal state for operator contract
+  // ZapSign send modal state for contract
   const [zapOpen, setZapOpen] = useState(false);
   const [zapBlob, setZapBlob] = useState<Blob | null>(null);
   const [zapDocName, setZapDocName] = useState("");
@@ -149,6 +152,7 @@ export function FreelancerRegistry() {
   const [zapCpf, setZapCpf] = useState("");
   const [zapUnit, setZapUnit] = useState("");
   const [zapPhone, setZapPhone] = useState("");
+  const [zapRole, setZapRole] = useState<"Operador" | "Entregador">("Operador");
 
   const handleSaveLocation = async () => {
     if (!editingLocation) return;
@@ -243,35 +247,38 @@ export function FreelancerRegistry() {
     return activeContracts;
   };
 
-  const handleGenerateOperatorContract = async () => {
-    const op = registry.find((r) => r.id === contractOperatorId);
-    if (!op) {
+  const handleGenerateContract = async () => {
+    const freelancer = registry.find((r) => r.id === contractOperatorId);
+    if (!freelancer) {
       toast.error("Selecione o prestador de serviço.");
       return;
     }
-    if (!contractDailyRate || contractDailyRate <= 0) {
+    const freelancerRole: "Operador" | "Entregador" =
+      freelancer.role === "Entregador" ? "Entregador" : "Operador";
+
+    if (freelancerRole === "Operador" && (!contractDailyRate || contractDailyRate <= 0)) {
       toast.error("Informe o valor da diária.");
       return;
     }
-    if (!op.endereco || !op.rg || !op.estado_civil) {
+    if (!freelancer.endereco || !freelancer.rg || !freelancer.estado_civil) {
       toast.warning(
-        "Faltam dados do operador: Endereço, RG ou Estado Civil. Edite o cadastro primeiro.",
+        "Faltam dados do prestador: Endereço, RG ou Estado Civil. Edite o cadastro primeiro.",
       );
       return;
     }
-    if (!op.email || !op.email.includes("@")) {
-      toast.error("Operador sem e-mail válido para envio via ZapSign.");
+    if (!freelancer.email || !freelancer.email.includes("@")) {
+      toast.error("Prestador sem e-mail válido para envio via ZapSign.");
       return;
     }
     try {
       setGeneratingContract(true);
 
       // Consulta o status real na ZapSign e limpa automaticamente contratos excluídos/cancelados
-      const activeContracts = await syncAndCheckActiveContracts(op.cpf, op.nome);
+      const activeContracts = await syncAndCheckActiveContracts(freelancer.cpf, freelancer.nome);
 
       if (activeContracts.length > 0) {
         const replaceOk = window.confirm(
-          `Existe um contrato ativo na ZapSign para ${op.nome}. Deseja cancelar o contrato anterior e gerar um novo contrato substituto?`,
+          `Existe um contrato ativo na ZapSign para ${freelancer.nome}. Deseja cancelar o contrato anterior e gerar um novo contrato substituto?`,
         );
         if (!replaceOk) {
           setGeneratingContract(false);
@@ -285,28 +292,35 @@ export function FreelancerRegistry() {
           .in("id", activeContracts.map((c) => c.id));
       }
 
-
-
       const selectedUnit = (contractUnit || "Praia da Costa") as UnitKey;
-      const { blob, filename } = generateOperatorContractPdf({
-        nome: op.nome,
-        cpf: op.cpf,
-        rg: op.rg,
-        endereco: op.endereco,
-        estadoCivil: op.estado_civil,
-        unit: selectedUnit,
-        dailyRate: contractDailyRate,
-      });
+      const { blob, filename } =
+        freelancerRole === "Entregador"
+          ? generateContractPdf({
+              nome: freelancer.nome,
+              cpf: freelancer.cpf,
+              rg: freelancer.rg,
+              endereco: freelancer.endereco,
+              estadoCivil: freelancer.estado_civil,
+            })
+          : generateOperatorContractPdf({
+              nome: freelancer.nome,
+              cpf: freelancer.cpf,
+              rg: freelancer.rg,
+              endereco: freelancer.endereco,
+              estadoCivil: freelancer.estado_civil,
+              unit: selectedUnit,
+              dailyRate: contractDailyRate,
+            });
       setZapBlob(blob);
       setZapDocName(filename.replace(/\.pdf$/, ""));
-      setZapEmail(op.email);
-      setZapSigner(op.nome);
-      setZapCpf(op.cpf);
-      setZapPhone(op.telefone || "");
-      setZapUnit(selectedUnit);
+      setZapEmail(freelancer.email);
+      setZapSigner(freelancer.nome);
+      setZapCpf(freelancer.cpf);
+      setZapPhone(freelancer.telefone || "");
+      setZapRole(freelancerRole);
+      setZapUnit(freelancerRole === "Entregador" ? "" : selectedUnit);
       setContractDialogOpen(false);
       setZapOpen(true);
-
     } catch (err: any) {
       toast.error(err.message || "Erro ao gerar contrato.");
     } finally {
@@ -614,43 +628,96 @@ export function FreelancerRegistry() {
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader>
-                    <DialogTitle>Gerar Contrato de Operador</DialogTitle>
+                    <DialogTitle>Gerar Contrato</DialogTitle>
                     <DialogDescription>
-                      Selecione o prestador (Operador) e informe o valor da diária.
+                      Filtre pelo cargo, selecione o prestador e gere o contrato para assinatura.
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-4 py-2">
-                    <div className="space-y-2">
-                      <Label>Prestador de Serviço (Operador)</Label>
-                      <Select value={contractOperatorId} onValueChange={setContractOperatorId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione o operador" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {registry
-                            .filter((r) => (r.role || "Operador") === "Operador")
-                            .map((r) => (
-                              <SelectItem key={r.id} value={r.id}>
-                                {r.nome}
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Valor da Diária</Label>
-                      <CurrencyInput
-                        value={contractDailyRate}
-                        onValueChange={setContractDailyRate}
-                      />
-                    </div>
-                  </div>
+                  {(() => {
+                    const contractCandidates = registry.filter(
+                      (r) =>
+                        contractRoleFilter === "all" ||
+                        (r.role || "Operador") === contractRoleFilter,
+                    );
+                    const selectedFreelancer = registry.find((r) => r.id === contractOperatorId);
+                    const isEntregador =
+                      selectedFreelancer?.role === "Entregador" ||
+                      (!selectedFreelancer && contractRoleFilter === "Entregador");
+
+                    return (
+                      <div className="space-y-4 py-2">
+                        <div className="space-y-2">
+                          <Label>Cargo</Label>
+                          <Select
+                            value={contractRoleFilter}
+                            onValueChange={(v) => {
+                              const nextRole = v as "all" | "Operador" | "Entregador";
+                              setContractRoleFilter(nextRole);
+                              if (contractOperatorId) {
+                                const current = registry.find((r) => r.id === contractOperatorId);
+                                const currentRole = current?.role || "Operador";
+                                if (nextRole !== "all" && currentRole !== nextRole) {
+                                  setContractOperatorId("");
+                                }
+                              }
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">Todos</SelectItem>
+                              <SelectItem value="Operador">Operador</SelectItem>
+                              <SelectItem value="Entregador">Entregador</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Prestador de Serviço</Label>
+                          <Select value={contractOperatorId} onValueChange={setContractOperatorId}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione o prestador" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {contractCandidates.length === 0 ? (
+                                <div className="px-2 py-3 text-center text-sm text-muted-foreground">
+                                  Nenhum prestador encontrado para este cargo.
+                                </div>
+                              ) : (
+                                contractCandidates.map((r) => (
+                                  <SelectItem key={r.id} value={r.id}>
+                                    {contractRoleFilter === "all"
+                                      ? `${r.nome} (${r.role || "Operador"})`
+                                      : r.nome}
+                                  </SelectItem>
+                                ))
+                              )}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        {isEntregador ? (
+                          <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                            Contrato padrão de Entregador (diária base de R$ 100,00 conforme
+                            cláusula 11.2).
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            <Label>Valor da Diária</Label>
+                            <CurrencyInput
+                              value={contractDailyRate}
+                              onValueChange={setContractDailyRate}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <DialogFooter>
                     <Button variant="ghost" onClick={() => setContractDialogOpen(false)}>
                       Cancelar
                     </Button>
-                    <Button onClick={handleGenerateOperatorContract} disabled={generatingContract}>
+                    <Button onClick={handleGenerateContract} disabled={generatingContract}>
                       {generatingContract ? "Gerando..." : "Gerar e Enviar"}
                     </Button>
                   </DialogFooter>
@@ -664,6 +731,7 @@ export function FreelancerRegistry() {
                     if (!o) {
                       setZapBlob(null);
                       setContractOperatorId("");
+                      setContractRoleFilter("all");
                       setContractUnit("");
                       setContractDailyRate(0);
                       setZapPhone("");
@@ -676,7 +744,7 @@ export function FreelancerRegistry() {
                   signerPhone={zapPhone}
                   metadata={{
                     freelancerCpf: zapCpf,
-                    role: "Operador",
+                    role: zapRole,
                     unit: zapUnit,
                   }}
                   docType="contract"
