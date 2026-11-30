@@ -135,13 +135,14 @@ export function FreelancerRegistry() {
 
   // Estados para "Gerar Contrato"
   const [contractDialogOpen, setContractDialogOpen] = useState(false);
-  const [contractRoleFilter, setContractRoleFilter] = useState<"all" | "Operador" | "Entregador">(
-    "all",
-  );
+  const [contractRoleFilter, setContractRoleFilter] = useState<"" | "Operador" | "Entregador">("");
   const [contractOperatorId, setContractOperatorId] = useState<string>("");
   const [contractUnit, setContractUnit] = useState<UnitKey | "">("");
   const [contractDailyRate, setContractDailyRate] = useState<number>(0);
   const [generatingContract, setGeneratingContract] = useState(false);
+
+  const normalizeContractRole = (r?: string | null): "Operador" | "Entregador" =>
+    (r || "").trim().toLowerCase() === "entregador" ? "Entregador" : "Operador";
 
   // ZapSign send modal state for contract
   const [zapOpen, setZapOpen] = useState(false);
@@ -248,13 +249,16 @@ export function FreelancerRegistry() {
   };
 
   const handleGenerateContract = async () => {
+    if (!contractRoleFilter) {
+      toast.error("Selecione o cargo (Operador ou Entregador).");
+      return;
+    }
     const freelancer = registry.find((r) => r.id === contractOperatorId);
     if (!freelancer) {
       toast.error("Selecione o prestador de serviço.");
       return;
     }
-    const freelancerRole: "Operador" | "Entregador" =
-      freelancer.role === "Entregador" ? "Entregador" : "Operador";
+    const freelancerRole = normalizeContractRole(freelancer.role);
 
     if (freelancerRole === "Operador" && (!contractDailyRate || contractDailyRate <= 0)) {
       toast.error("Informe o valor da diária.");
@@ -620,7 +624,17 @@ export function FreelancerRegistry() {
 
           <TabsContent value="freelancers" className="space-y-6">
             <div className="flex justify-end">
-              <Dialog open={contractDialogOpen} onOpenChange={setContractDialogOpen}>
+              <Dialog
+                open={contractDialogOpen}
+                onOpenChange={(open) => {
+                  setContractDialogOpen(open);
+                  if (!open) {
+                    setContractRoleFilter("");
+                    setContractOperatorId("");
+                    setContractDailyRate(0);
+                  }
+                }}
+              >
                 <DialogTrigger asChild>
                   <Button variant="outline" className="gap-2">
                     <FileText className="h-4 w-4" /> Gerar Contrato
@@ -630,19 +644,13 @@ export function FreelancerRegistry() {
                   <DialogHeader>
                     <DialogTitle>Gerar Contrato</DialogTitle>
                     <DialogDescription>
-                      Filtre pelo cargo, selecione o prestador e gere o contrato para assinatura.
+                      Escolha o cargo, selecione o prestador e gere o contrato para assinatura.
                     </DialogDescription>
                   </DialogHeader>
                   {(() => {
-                    const contractCandidates = registry.filter(
-                      (r) =>
-                        contractRoleFilter === "all" ||
-                        (r.role || "Operador") === contractRoleFilter,
-                    );
-                    const selectedFreelancer = registry.find((r) => r.id === contractOperatorId);
-                    const isEntregador =
-                      selectedFreelancer?.role === "Entregador" ||
-                      (!selectedFreelancer && contractRoleFilter === "Entregador");
+                    const contractCandidates = contractRoleFilter
+                      ? registry.filter((r) => normalizeContractRole(r.role) === contractRoleFilter)
+                      : [];
 
                     return (
                       <div className="space-y-4 py-2">
@@ -651,56 +659,65 @@ export function FreelancerRegistry() {
                           <Select
                             value={contractRoleFilter}
                             onValueChange={(v) => {
-                              const nextRole = v as "all" | "Operador" | "Entregador";
-                              setContractRoleFilter(nextRole);
-                              if (contractOperatorId) {
-                                const current = registry.find((r) => r.id === contractOperatorId);
-                                const currentRole = current?.role || "Operador";
-                                if (nextRole !== "all" && currentRole !== nextRole) {
-                                  setContractOperatorId("");
-                                }
-                              }
+                              setContractRoleFilter(v as "Operador" | "Entregador");
+                              setContractOperatorId("");
+                              setContractDailyRate(0);
                             }}
                           >
                             <SelectTrigger>
-                              <SelectValue />
+                              <SelectValue placeholder="Selecione o cargo" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="all">Todos</SelectItem>
                               <SelectItem value="Operador">Operador</SelectItem>
                               <SelectItem value="Entregador">Entregador</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label>Prestador de Serviço</Label>
-                          <Select value={contractOperatorId} onValueChange={setContractOperatorId}>
+                          <Label>
+                            {contractRoleFilter
+                              ? `Prestador de Serviço (${contractRoleFilter})`
+                              : "Prestador de Serviço"}
+                          </Label>
+                          <Select
+                            key={contractRoleFilter || "none"}
+                            value={contractOperatorId}
+                            onValueChange={setContractOperatorId}
+                            disabled={!contractRoleFilter}
+                          >
                             <SelectTrigger>
-                              <SelectValue placeholder="Selecione o prestador" />
+                              <SelectValue
+                                placeholder={
+                                  !contractRoleFilter
+                                    ? "Selecione o cargo primeiro"
+                                    : contractRoleFilter === "Entregador"
+                                      ? "Selecione o entregador"
+                                      : "Selecione o operador"
+                                }
+                              />
                             </SelectTrigger>
                             <SelectContent>
                               {contractCandidates.length === 0 ? (
                                 <div className="px-2 py-3 text-center text-sm text-muted-foreground">
-                                  Nenhum prestador encontrado para este cargo.
+                                  Nenhum {contractRoleFilter.toLowerCase()} cadastrado.
                                 </div>
                               ) : (
                                 contractCandidates.map((r) => (
                                   <SelectItem key={r.id} value={r.id}>
-                                    {contractRoleFilter === "all"
-                                      ? `${r.nome} (${r.role || "Operador"})`
-                                      : r.nome}
+                                    {r.nome}
                                   </SelectItem>
                                 ))
                               )}
                             </SelectContent>
                           </Select>
                         </div>
-                        {isEntregador ? (
+                        {contractRoleFilter === "Entregador" && (
                           <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                             Contrato padrão de Entregador (diária base de R$ 100,00 conforme
                             cláusula 11.2).
                           </p>
-                        ) : (
+                        )}
+                        {contractRoleFilter === "Operador" && (
                           <div className="space-y-2">
                             <Label>Valor da Diária</Label>
                             <CurrencyInput
@@ -731,7 +748,7 @@ export function FreelancerRegistry() {
                     if (!o) {
                       setZapBlob(null);
                       setContractOperatorId("");
-                      setContractRoleFilter("all");
+                      setContractRoleFilter("");
                       setContractUnit("");
                       setContractDailyRate(0);
                       setZapPhone("");
